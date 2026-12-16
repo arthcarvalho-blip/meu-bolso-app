@@ -611,9 +611,9 @@ MQ.addEventListener?.('change',()=>go());
   db=sb;uid=m.casa;modo='db';me={email:em,name:(ses.user.user_metadata?.nome||'')};tela.classList.add('hide');
   const{data:rows,error}=await sb.from('bolso_itens').select('col,id,dados').eq('casa',uid).limit(100000);
   if(error)return toast('Erro ao carregar: '+error.message);
-  LS.forEach(k=>S[k]={});rows.forEach(r=>{if(S[r.col])S[r.col][r.id]={...r.dados,id:r.id}});render();
+  LS.forEach(k=>S[k]={});const ok=(c,i)=>LS.includes(c)&&!['__proto__','constructor','prototype'].includes(i);rows.forEach(r=>{if(ok(r.col,r.id))S[r.col][r.id]={...r.dados,id:r.id}});render();
   sb.channel('bolso').on('postgres_changes',{event:'*',schema:'public',table:'bolso_itens',filter:'casa=eq.'+uid},p=>{
-   if(p.eventType==='DELETE'){const o=p.old;if(S[o.col])delete S[o.col][o.id]}else{const n=p.new;if(S[n.col])S[n.col][n.id]={...n.dados,id:n.id}}go()}).subscribe()};
+   if(p.eventType==='DELETE'){const o=p.old;if(ok(o.col,o.id))delete S[o.col][o.id]}else{const n=p.new;if(ok(n.col,n.id))S[n.col][n.id]={...n.dados,id:n.id}}go()}).subscribe()};
  $('#fentrar').addEventListener('submit',async e=>{e.preventDefault();msg('Entrando…');const{data,error}=await sb.auth.signInWithPassword({email:$('#eml').value.trim(),password:$('#pwd').value});
   if(error)return msg(error.message==='Invalid login credentials'?'E-mail ou senha incorretos.':error.message.includes('confirm')?'Confirme o e-mail pelo link que enviamos.':error.message);msg('');abrir(data.session)});
  $('#bcriar').addEventListener('click',async()=>{const email=$('#eml').value.trim(),password=$('#pwd').value;if(!email||password.length<6)return msg('Digite o e-mail e uma senha de 6 ou mais caracteres.');
