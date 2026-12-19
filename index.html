@@ -312,7 +312,7 @@ const mL=m=>MN[+m.slice(5,7)-1]+' '+m.slice(0,4),mS=m=>MN[+m.slice(5,7)-1].slice
 const fD=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS=['contas','txs','cartoes','cats','orcs','metas'];
-const S={};LS.forEach(k=>S[k]={});
+const S={},EX={};LS.forEach(k=>S[k]={});
 const MQ={matches:true},lsK=k=>{try{return localStorage.getItem(k)==='1'}catch(e){return false}},lsP=(k,v)=>{try{localStorage.setItem(k,v?'1':'')}catch(e){}};
 let guiaOk=lsK('meubolso:guia'),showF=false,oculto=lsK('meubolso:ocultar'),cCards=lsK('meubolso:contascards'),me=null;
 let db=null,uid=null,modo='local',view='inicio',mes=hoje().slice(0,7),relTab='desp';
@@ -403,7 +403,7 @@ function vInicio(){const a=noMes(mes),rec=sumT(a,'r'),des=sumT(a,'d'),fat=r2(car
  if(mob){const pd=a.filter(t=>!t.pago&&t.tipo==='d'&&!t.cartao),pr=a.filter(t=>!t.pago&&t.tipo==='r');
   const pc=(tp,arr,ic,cor,cl,l)=>`<div class="card pc" role="button" tabindex="0" data-a="ftx" data-v="${tp}" data-s="pend">${svg(ic)}<span class="bdg" style="background:${cor}">${arr.length}</span><div class="sub">${l}</div><b class="${cl}">${brl(sumT(arr,tp))}</b></div>`;
   const lem=txs().filter(t=>t.lembrete&&!t.pago&&new Date(t.lembrete)<=new Date()).sort((x,y)=>x.lembrete.localeCompare(y.lembrete));
-  return{band,html:`<h3 class="sh">Pendências e alertas</h3><div class="pend">${pc('d',pd,'<path d="M9 3h6v9h4l-7 8-7-8h4z"/>','var(--out)','v-out','Despesas pendentes')}${pc('r',pr,'<path d="M9 21h6v-9h4l-7-8-7 8h4z"/>','var(--in)','v-in','Receitas pendentes')}</div>${lem.length?`<section class="card lemb"><div class="sub">${svg(IC.bell)} Lembretes vencidos</div>${lem.map(txRowM).join('')}</section>`:''}
+  return{band,html:`${/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(EX.foto?.src||'')?`<figure class="foto"><img src="${EX.foto.src}" alt="Foto da família" width="1200" height="444"></figure>`:''}<h3 class="sh">Pendências e alertas</h3><div class="pend">${pc('d',pd,'<path d="M9 3h6v9h4l-7 8-7-8h4z"/>','var(--out)','v-out','Despesas pendentes')}${pc('r',pr,'<path d="M9 21h6v-9h4l-7-8-7 8h4z"/>','var(--in)','v-in','Receitas pendentes')}</div>${lem.length?`<section class="card lemb"><div class="sub">${svg(IC.bell)} Lembretes vencidos</div>${lem.map(txRowM).join('')}</section>`:''}
  <h3 class="sh">Contas <span class="shb"><button class="ghost" data-a="nconta" aria-label="Adicionar conta (banco)">${svg('<path d="M12 5v14M5 12h14"/>')}</button><button class="ghost" data-a="cmodo" aria-label="Alternar entre lista e blocos" aria-pressed="${cCards}">${svg('<rect x="4" y="4" width="6.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="16" rx="1.5"/>')}</button></span></h3>
  <section class="card"><div class="cl ${cCards?'cards':''}">${contas().map(c=>{const v=saldo(c.id);return `<div class="row" role="button" tabindex="0" data-a="econta" data-id="${esc(c.id)}">${accIc(c)}<div class="grow"><div>${esc(c.nome)}</div><div class="amt-l ${v<0?'v-out':'v-in'}">${brl(v)}</div></div><button class="plus" data-a="ntc" data-id="${esc(c.id)}" aria-label="Novo lançamento em ${esc(c.nome)}">+</button></div>`}).join('')}</div><div class="row tot"><b class="grow">Total</b><b class="amt">${brl(saldoTotal())}</b></div></section>
  <h3 class="sh">Cartões de crédito ${cartoes().length?'<button class="ghost" data-a="ncartao">+ Novo</button>':''}</h3>
@@ -611,9 +611,9 @@ MQ.addEventListener?.('change',()=>go());
   db=sb;uid=m.casa;modo='db';me={email:em,name:(ses.user.user_metadata?.nome||'')};tela.classList.add('hide');
   const{data:rows,error}=await sb.from('bolso_itens').select('col,id,dados').eq('casa',uid).limit(100000);
   if(error)return toast('Erro ao carregar: '+error.message);
-  LS.forEach(k=>S[k]={});const ok=(c,i)=>LS.includes(c)&&!['__proto__','constructor','prototype'].includes(i);rows.forEach(r=>{if(ok(r.col,r.id))S[r.col][r.id]={...r.dados,id:r.id}});render();
+  LS.forEach(k=>S[k]={});const put=(c,i,v)=>{if(c==='extras'){if(v)EX[i]=v;else delete EX[i]}else if(v)S[c][i]=v;else delete S[c][i]},ok=(c,i)=>(LS.includes(c)||c==='extras')&&!['__proto__','constructor','prototype'].includes(i);rows.forEach(r=>{if(ok(r.col,r.id))put(r.col,r.id,{...r.dados,id:r.id})});render();
   sb.channel('bolso').on('postgres_changes',{event:'*',schema:'public',table:'bolso_itens',filter:'casa=eq.'+uid},p=>{
-   if(p.eventType==='DELETE'){const o=p.old;if(ok(o.col,o.id))delete S[o.col][o.id]}else{const n=p.new;if(ok(n.col,n.id))S[n.col][n.id]={...n.dados,id:n.id}}go()}).subscribe()};
+   if(p.eventType==='DELETE'){const o=p.old;if(ok(o.col,o.id))put(o.col,o.id,null)}else{const n=p.new;if(ok(n.col,n.id))put(n.col,n.id,{...n.dados,id:n.id})}go()}).subscribe()};
  $('#fentrar').addEventListener('submit',async e=>{e.preventDefault();msg('Entrando…');const{data,error}=await sb.auth.signInWithPassword({email:$('#eml').value.trim(),password:$('#pwd').value});
   if(error)return msg(error.message==='Invalid login credentials'?'E-mail ou senha incorretos.':error.message.includes('confirm')?'Confirme o e-mail pelo link que enviamos.':error.message);msg('');abrir(data.session)});
  $('#bcriar').addEventListener('click',async()=>{const email=$('#eml').value.trim(),password=$('#pwd').value;if(!email||password.length<6)return msg('Digite o e-mail e uma senha de 6 ou mais caracteres.');
