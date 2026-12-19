@@ -264,7 +264,7 @@ html:not([data-anim]) .row:nth-child(n+8) .aic,html:not([data-anim]) .row:nth-ch
 .tb .mpick svg{stroke:currentColor}
 </style><script>setTimeout(()=>{document.documentElement.dataset.anim="ok"},1600)</script><script src="supabase.min.js"></script>
 <style>#entrar{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:24px;background:#071421;color:#f2f6fb;font-family:system-ui,-apple-system,sans-serif}
-#entrar.hide{display:none}#entrar form{width:min(360px,100%);display:grid;gap:12px}#entrar img{width:84px;height:84px;border-radius:20px;margin:0 auto 6px}
+#entrar.hide,#entrar form.hide{display:none}#entrar form{width:min(360px,100%);display:grid;gap:12px}#entrar img{width:84px;height:84px;border-radius:20px;margin:0 auto 6px}
 #entrar h1{margin:0;text-align:center;font-size:24px}#entrar p{margin:0;text-align:center;color:#bac9d8;font-size:14px}
 #entrar input{font:inherit;padding:14px;border-radius:12px;border:1px solid #1c3550;background:#102335;color:#f2f6fb}
 #entrar button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;background:#6d28d9;color:#fff}
@@ -272,7 +272,7 @@ html:not([data-anim]) .row:nth-child(n+8) .aic,html:not([data-anim]) .row:nth-ch
 </head><body>
 <div id="entrar" class="hide"><form id="fentrar"><img src="apple-touch-icon.png" alt=""><h1>Meu Bolso</h1><p>Entre com o seu e-mail e senha.</p>
 <input id="eml" type="email" autocomplete="username" placeholder="E-mail" required><input id="pwd" type="password" autocomplete="current-password" placeholder="Senha" minlength="6" required>
-<button type="submit">Entrar</button><button type="button" class="lnk" id="bcriar">Primeiro acesso: criar senha</button><div class="msg" id="emsg" role="status"></div></form></div>
+<button type="submit">Entrar</button><button type="button" class="lnk" id="bcriar">Primeiro acesso: criar senha</button><button type="button" class="lnk" id="besq">Esqueci a senha</button><div class="msg" id="emsg" role="status"></div></form><form id="fnova" class="hide"><img src="apple-touch-icon.png" alt=""><h1>Nova senha</h1><p>Digite a nova senha da sua conta.</p><input id="pwd2" type="password" autocomplete="new-password" placeholder="Nova senha (6 ou mais caracteres)" minlength="6" required><button type="submit">Salvar senha e entrar</button><div class="msg" id="nmsg" role="status"></div></form></div>
 <div class="app">
 <nav aria-label="Menu"><div class="logo" title="Meu Bolso"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ctitle%3EMeu%20Bolso%3C%2Ftitle%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2217%22%20r%3D%2213%22%20fill%3D%22%23ffc83d%22%20stroke%3D%22%23d99a00%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2217%22%20r%3D%227.5%22%20fill%3D%22none%22%20stroke%3D%22%23d99a00%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M8%2023h48v21q0%206-6%208.5L32%2060%2014%2052.5Q8%2050%208%2044z%22%20fill%3D%22%236313de%22%2F%3E%3Cpath%20d%3D%22M13%2028.5h38M13%2028.5v15q0%204%204%205.7L32%2055l15-5.8q4-1.7%204-5.7v-15%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%221.6%22%20stroke-dasharray%3D%223%202.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E" alt="Meu Bolso" width="44" height="44"></div>
 <button class="navplus" data-a="novo" aria-label="Novo lançamento" title="Novo lançamento" aria-expanded="false">+</button>
@@ -621,7 +621,13 @@ MQ.addEventListener?.('change',()=>go());
  $('#bcriar').addEventListener('click',async()=>{const email=$('#eml').value.trim(),password=$('#pwd').value;if(!email||password.length<6)return msg('Digite o e-mail e uma senha de 6 ou mais caracteres.');
   const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)return msg(error.message);
   if(data.session)return abrir(data.session);msg('Pronto. Abra o e-mail de confirmação e depois entre aqui.')});
- const{data:{session}}=await sb.auth.getSession();if(session)abrir(session);else tela.classList.remove('hide');
+ const novaSenha=()=>{tela.classList.remove('hide');$('#fentrar').classList.add('hide');$('#fnova').classList.remove('hide')};
+ $('#besq').addEventListener('click',async()=>{const email=$('#eml').value.trim();if(!email)return msg('Digite o seu e-mail acima e toque de novo em "Esqueci a senha".');msg('Enviando…');
+  const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});msg(error?(/rate|limit/i.test(error.message)?'Muitos pedidos agora. Tente de novo em 1 hora.':error.message):'Pronto. Abra o e-mail "Redefinir senha" e toque no link.')});
+ $('#fnova').addEventListener('submit',async e=>{e.preventDefault();$('#nmsg').textContent='Salvando…';const{data,error}=await sb.auth.updateUser({password:$('#pwd2').value});
+  if(error)return $('#nmsg').textContent=error.message;$('#fnova').classList.add('hide');$('#fentrar').classList.remove('hide');history.replaceState(null,'',location.pathname);abrir((await sb.auth.getSession()).data.session)});
+ const rec=/type=recovery/.test(location.hash);sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')novaSenha()});
+ const{data:{session}}=await sb.auth.getSession();if(rec&&session)novaSenha();else if(session)abrir(session);else tela.classList.remove('hide');
 })();
 }
 </script>
